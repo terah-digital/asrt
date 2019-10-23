@@ -1,0 +1,5 @@
+docker/.env
+.idea
+src/.zephir/
+src/terah/terah/.zephir
+src/terah/terah/ext/
