@@ -11,8 +11,8 @@ RUN git clone git://github.com/phalcon/php-zephir-parser.git \
     && ./configure --with-php-config=/usr/local/bin/php-config \
     && make \
     && make install \
-    && pecl install xdebug \
-    && docker-php-ext-enable zephir_parser xdebug zip
+    && pecl install xdebug psr \
+    && docker-php-ext-enable zephir_parser xdebug zip psr
 RUN curl -sS https://getcomposer.org/installer | php \
     && mv $(pwd)/composer.phar /usr/local/bin/composer \
     && chmod +x /usr/local/bin/composer \

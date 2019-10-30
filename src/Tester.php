@@ -4,6 +4,8 @@ namespace Terah\Asrt;
 
 use Closure;
 use Terah\Asrt\Asrt;
+use Terah\Asrt\Test;
+use Terah\Logger\Logger;
 
 class Tester
 {
@@ -349,797 +351,797 @@ PHP;
 }
 
 
-class Suite
-{
-    /** @var Closure[] */
-    protected $suiteUps         = [];
-
-    /** @var Closure[] */
-    protected $setUps           = [];
-
-    /** @var Closure[] */
-    protected $tearDowns        = [];
-
-    /** @var Closure[] */
-    protected $suiteDowns       = [];
-
-    /** @var Test[] */
-    protected $tests            = [];
-
-    /** @var Closure[] */
-    protected $fixtureClosures  = [];
-
-    /** @var mixed[] */
-    protected $fixtures         = [];
-
-    /** @var Logger */
-    protected $logger           = null;
-
-    /** @var int **/
-    protected $failedCount      = 0;
-
-    /** @var int */
-    protected $runCount         = 0;
-
-
-    public function run(string $filter='') : int
-    {
-        $filter                 = preg_quote($filter, '/');
-        foreach ( $this->suiteUps as $idx => $closure )
-        {
-            $closure->__invoke($this);
-        }
-        foreach ( $this->tests as $test => $testCase )
-        {
-            $testName               = $testCase->getTestName();
-            if ( $filter && ! preg_match("/{$filter}/", $testName) )
-            {
-                continue;
-            }
-            $this->runCount++;
-            try
-            {
-                $this->getLogger()->info("[{$testName}] - Starting...");
-                foreach ( $this->setUps as $idx => $closure )
-                {
-                    $closure->__invoke($this);
-                }
-                $testCase->runTest($this);
-                if ( $testCase->exceptionType )
-                {
-                    throw new \Exception("The test was suppose to throw a {$testCase->exceptionType} exception but didn't");
-                }
-                foreach ( $this->tearDowns as $idx => $closure )
-                {
-                    $closure->__invoke($this);
-                }
-                $this->getLogger()->info("[{$testName}] - " . $testCase->getSuccessMessage());
-            }
-            catch ( \Throwable $e )
-            {
-                $expectedCode           = $testCase->getExceptionCode();
-                $expectedClass          = $testCase->getExceptionType();
-                $expectedMsg            = $testCase->getExceptionMsg();
-                $code                   = $e->getCode();
-                $message                = $e->getMessage();
-                $exception              = get_class($e);
-                if ( ! $expectedClass &&  ! $expectedCode )
-                {
-                    $this->getLogger()->error($e->getMessage(), [compact('testName'), $e]);
-                    $this->failedCount++;
-
-                    continue;
-                }
-                if ( $expectedCode && $expectedCode !== $code )
-                {
-                    $this->getLogger()->error("Exception code({$code}) was expected to be ({$expectedCode})", [compact('testName'), $e]);
-                    $this->failedCount++;
-
-                    continue;
-                }
-                if ( $expectedMsg && $expectedMsg !== $message )
-                {
-                    $this->getLogger()->error("Exception message({$message}) was expected to be ({$expectedMsg})", [compact('testName'), $e]);
-                    $this->failedCount++;
-
-                    continue;
-                }
-                if ( $expectedClass && $expectedClass !== $exception )
-                {
-                    $this->getLogger()->error("Exception class({$exception}) was expected to be ({$expectedClass})", [compact('testName'), $e]);
-                    $this->failedCount++;
-
-                    continue;
-                }
-                $this->getLogger()->info("[{$testName}] - " . $testCase->getSuccessMessage());
-            }
-        }
-        foreach ( $this->suiteDowns as $idx => $closure )
-        {
-            $closure->__invoke($this);
-        }
-
-        return $this->failedTestsCount();
-    }
-
-
-    public function totalTestsRunCount() : int
-    {
-        return $this->runCount;
-    }
-
-    public function failedTestsCount() : int
-    {
-        return $this->failedCount;
-    }
-
-
-    public function onSuiteStart(Closure $callback) : Suite
-    {
-        $this->suiteUps[]       = $callback;
-
-        return $this;
-    }
-
-
-    public function onSuiteFinish(Closure $callback) : Suite
-    {
-        $this->suiteDowns[]     = $callback;
-
-        return $this;
-    }
-
-
-    public function setUp(Closure $callback) : Suite
-    {
-        $this->setUps[]         = $callback;
-
-        return $this;
-    }
-
-
-    public function tearDown(Closure $callback) : Suite
-    {
-        $this->tearDowns[]      = $callback;
-
-        return $this;
-    }
-
-
-    public function test(string $testName, Closure $test, string $successMessage='', int $exceptionCode=0, string $exceptionClass='', string $exceptionMsg='') : Suite
-    {
-        $this->tests[]          = new Test($testName, $test, $successMessage, $exceptionCode, $exceptionClass, $exceptionMsg);
-
-        return $this;
-    }
-
-
-    public function fixture(string $fixtureName, Closure $value) : Suite
-    {
-        $this->fixtureClosures[$fixtureName]    = $value;
-
-        return $this;
-    }
-
-    public function getFixture(string $fixtureName, bool $forceReload=false)
-    {
-        Asrt::that($this->fixtureClosures)->keyExists($fixtureName, "The fixture ({$fixtureName}) does not exist.");
-
-        if ( $forceReload || ! array_key_exists($fixtureName, $this->fixtures) && is_callable($this->fixtureClosures[$fixtureName]) )
-        {
-            $this->fixtures[$fixtureName]   = $this->fixtureClosures[$fixtureName]->__invoke($this);
-        }
-        Asrt::that($this->fixtures)->keyExists($fixtureName, "The fixture with the key ({$fixtureName}) does not exist.");
-
-        return $this->fixtures[$fixtureName];
-    }
-
-    public function setLogger(Logger $logger) : Suite
-    {
-        $this->logger           = $logger;
-
-        return $this;
-    }
-
-
-    public function getLogger() : Logger
-    {
-        if ( ! $this->logger )
-        {
-            $this->logger           = new Logger();
-        }
-
-        return $this->logger;
-    }
-
-}
-
-class Test
-{
-    /** @var string  */
-    public $testName        = '';
-
-    /** @var string  */
-    public $successMessage  = '';
-
-    /** @var Closure  */
-    public $test            = null;
-
-    /** @var string */
-    public $exceptionType   = null;
-
-    /** @var int */
-    public $exceptionCode   = null;
-
-    /** @var string */
-    public $exceptionMsg    = null;
-
-    /**
-     * Test constructor.
-     *
-     * @param string  $testName
-     * @param Closure $test
-     * @param string  $successMessage
-     * @param int     $exceptionCode
-     * @param string  $exceptionClass
-     * @param string  $exceptionMsg
-     * @throws AsrtionFailedException
-     */
-    public function __construct(string $testName, Closure $test, string $successMessage='', int $exceptionCode=0, string $exceptionClass='', string $exceptionMsg='')
-    {
-        $this->setTestName($testName);
-        $this->setTest($test);
-        $this->setSuccessMessage($successMessage);
-        $this->setExceptionCode($exceptionCode);
-        $this->setExceptionType($exceptionClass);
-        $this->setExceptionMsg($exceptionMsg);
-    }
-
-    /**
-     * @return string
-     */
-    public function getTestName() : string
-    {
-        return $this->testName;
-    }
-
-    /**
-     * @param string $testName
-     * @return Test
-     */
-    public function setTestName(string $testName) : Test
-    {
-        Asrt::that($testName)->notEmpty();
-
-        $this->testName         = $testName;
-
-        return $this;
-    }
-
-    /**
-     * @return string
-     */
-    public function getSuccessMessage() : string
-    {
-        if ( ! $this->successMessage )
-        {
-            return "Successfully run {$this->testName}";
-        }
-
-        return $this->successMessage;
-    }
-
-    /**
-     * @param string $successMessage
-     * @return Test
-     * @throws AsrtionFailedException
-     */
-    public function setSuccessMessage(string $successMessage) : Test
-    {
-        $this->successMessage   = $successMessage;
-
-        return $this;
-    }
-
-    /**
-     * @return Closure
-     */
-    public function getTest() : Closure
-    {
-        return $this->test;
-    }
-
-    /**
-     * @param Closure $test
-     * @return Test
-     */
-    public function setTest(Closure $test) : Test
-    {
-        $this->test             = $test;
-
-        return $this;
-    }
-
-    /**
-     * @return string
-     */
-    public function getExceptionType() : string
-    {
-        return $this->exceptionType;
-    }
-
-    /**
-     * @param string $exceptionType
-     * @return Test
-     */
-    public function setExceptionType(string $exceptionType) : Test
-    {
-        $this->exceptionType    = $exceptionType;
-
-        return $this;
-    }
-
-    /**
-     * @return string
-     */
-    public function getExceptionMsg() : string
-    {
-        return $this->exceptionMsg;
-    }
-
-    /**
-     * @param string $exceptionMsg
-     * @return Test
-     */
-    public function setExceptionMsg(string $exceptionMsg) : Test
-    {
-        $this->exceptionMsg     = $exceptionMsg;
-
-        return $this;
-    }
-
-    /**
-     * @return int
-     */
-    public function getExceptionCode() : int
-    {
-        return $this->exceptionCode;
-    }
-
-    /**
-     * @param int $exceptionCode
-     * @return Test
-     */
-    public function setExceptionCode(int $exceptionCode) : Test
-    {
-        $this->exceptionCode    = $exceptionCode;
-
-        return $this;
-    }
-
-    /**
-     * @param Suite $suite
-     * @return mixed
-     */
-    public function runTest(Suite $suite)
-    {
-        return $this->getTest()->__invoke($suite);
-    }
-
-}
+//class Suite
+//{
+//    /** @var Closure[] */
+//    protected $suiteUps         = [];
+//
+//    /** @var Closure[] */
+//    protected $setUps           = [];
+//
+//    /** @var Closure[] */
+//    protected $tearDowns        = [];
+//
+//    /** @var Closure[] */
+//    protected $suiteDowns       = [];
+//
+//    /** @var Test[] */
+//    protected $tests            = [];
+//
+//    /** @var Closure[] */
+//    protected $fixtureClosures  = [];
+//
+//    /** @var mixed[] */
+//    protected $fixtures         = [];
+//
+//    /** @var Logger */
+//    protected $logger           = null;
+//
+//    /** @var int **/
+//    protected $failedCount      = 0;
+//
+//    /** @var int */
+//    protected $runCount         = 0;
+//
+//
+//    public function run(string $filter='') : int
+//    {
+//        $filter                 = preg_quote($filter, '/');
+//        foreach ( $this->suiteUps as $idx => $closure )
+//        {
+//            $closure->__invoke($this);
+//        }
+//        foreach ( $this->tests as $test => $testCase )
+//        {
+//            $testName               = $testCase->getTestName();
+//            if ( $filter && ! preg_match("/{$filter}/", $testName) )
+//            {
+//                continue;
+//            }
+//            $this->runCount++;
+//            try
+//            {
+//                $this->getLogger()->info("[{$testName}] - Starting...");
+//                foreach ( $this->setUps as $idx => $closure )
+//                {
+//                    $closure->__invoke($this);
+//                }
+//                $testCase->runTest($this);
+//                if ( $testCase->exceptionType )
+//                {
+//                    throw new \Exception("The test was suppose to throw a {$testCase->exceptionType} exception but didn't");
+//                }
+//                foreach ( $this->tearDowns as $idx => $closure )
+//                {
+//                    $closure->__invoke($this);
+//                }
+//                $this->getLogger()->info("[{$testName}] - " . $testCase->getSuccessMessage());
+//            }
+//            catch ( \Throwable $e )
+//            {
+//                $expectedCode           = $testCase->getExceptionCode();
+//                $expectedClass          = $testCase->getExceptionType();
+//                $expectedMsg            = $testCase->getExceptionMsg();
+//                $code                   = $e->getCode();
+//                $message                = $e->getMessage();
+//                $exception              = get_class($e);
+//                if ( ! $expectedClass &&  ! $expectedCode )
+//                {
+//                    $this->getLogger()->error($e->getMessage(), [compact('testName'), $e]);
+//                    $this->failedCount++;
+//
+//                    continue;
+//                }
+//                if ( $expectedCode && $expectedCode !== $code )
+//                {
+//                    $this->getLogger()->error("Exception code({$code}) was expected to be ({$expectedCode})", [compact('testName'), $e]);
+//                    $this->failedCount++;
+//
+//                    continue;
+//                }
+//                if ( $expectedMsg && $expectedMsg !== $message )
+//                {
+//                    $this->getLogger()->error("Exception message({$message}) was expected to be ({$expectedMsg})", [compact('testName'), $e]);
+//                    $this->failedCount++;
+//
+//                    continue;
+//                }
+//                if ( $expectedClass && $expectedClass !== $exception )
+//                {
+//                    $this->getLogger()->error("Exception class({$exception}) was expected to be ({$expectedClass})", [compact('testName'), $e]);
+//                    $this->failedCount++;
+//
+//                    continue;
+//                }
+//                $this->getLogger()->info("[{$testName}] - " . $testCase->getSuccessMessage());
+//            }
+//        }
+//        foreach ( $this->suiteDowns as $idx => $closure )
+//        {
+//            $closure->__invoke($this);
+//        }
+//
+//        return $this->failedTestsCount();
+//    }
+//
+//
+//    public function totalTestsRunCount() : int
+//    {
+//        return $this->runCount;
+//    }
+//
+//    public function failedTestsCount() : int
+//    {
+//        return $this->failedCount;
+//    }
+//
+//
+//    public function onSuiteStart(Closure $callback) : Suite
+//    {
+//        $this->suiteUps[]       = $callback;
+//
+//        return $this;
+//    }
+//
+//
+//    public function onSuiteFinish(Closure $callback) : Suite
+//    {
+//        $this->suiteDowns[]     = $callback;
+//
+//        return $this;
+//    }
+//
+//
+//    public function setUp(Closure $callback) : Suite
+//    {
+//        $this->setUps[]         = $callback;
+//
+//        return $this;
+//    }
+//
+//
+//    public function tearDown(Closure $callback) : Suite
+//    {
+//        $this->tearDowns[]      = $callback;
+//
+//        return $this;
+//    }
+//
+//
+//    public function test(string $testName, Closure $test, string $successMessage='', int $exceptionCode=0, string $exceptionClass='', string $exceptionMsg='') : Suite
+//    {
+//        $this->tests[]          = new Test($testName, $test, $successMessage, $exceptionCode, $exceptionClass, $exceptionMsg);
+//
+//        return $this;
+//    }
+//
+//
+//    public function fixture(string $fixtureName, Closure $value) : Suite
+//    {
+//        $this->fixtureClosures[$fixtureName]    = $value;
+//
+//        return $this;
+//    }
+//
+//    public function getFixture(string $fixtureName, bool $forceReload=false)
+//    {
+//        Asrt::that($this->fixtureClosures)->keyExists($fixtureName, "The fixture ({$fixtureName}) does not exist.");
+//
+//        if ( $forceReload || ! array_key_exists($fixtureName, $this->fixtures) && is_callable($this->fixtureClosures[$fixtureName]) )
+//        {
+//            $this->fixtures[$fixtureName]   = $this->fixtureClosures[$fixtureName]->__invoke($this);
+//        }
+//        Asrt::that($this->fixtures)->keyExists($fixtureName, "The fixture with the key ({$fixtureName}) does not exist.");
+//
+//        return $this->fixtures[$fixtureName];
+//    }
+//
+//    public function setLogger(Logger $logger) : Suite
+//    {
+//        $this->logger           = $logger;
+//
+//        return $this;
+//    }
+//
+//
+//    public function getLogger() : Logger
+//    {
+//        if ( ! $this->logger )
+//        {
+//            $this->logger           = new Logger();
+//        }
+//
+//        return $this->logger;
+//    }
+//
+//}
+
+//class Test
+//{
+//    /** @var string  */
+//    public $testName        = '';
+//
+//    /** @var string  */
+//    public $successMessage  = '';
+//
+//    /** @var Closure  */
+//    public $test            = null;
+//
+//    /** @var string */
+//    public $exceptionType   = null;
+//
+//    /** @var int */
+//    public $exceptionCode   = null;
+//
+//    /** @var string */
+//    public $exceptionMsg    = null;
+//
+//    /**
+//     * Test constructor.
+//     *
+//     * @param string  $testName
+//     * @param Closure $test
+//     * @param string  $successMessage
+//     * @param int     $exceptionCode
+//     * @param string  $exceptionClass
+//     * @param string  $exceptionMsg
+//     * @throws AsrtionFailedException
+//     */
+//    public function __construct(string $testName, Closure $test, string $successMessage='', int $exceptionCode=0, string $exceptionClass='', string $exceptionMsg='')
+//    {
+//        $this->setTestName($testName);
+//        $this->setTest($test);
+//        $this->setSuccessMessage($successMessage);
+//        $this->setExceptionCode($exceptionCode);
+//        $this->setExceptionType($exceptionClass);
+//        $this->setExceptionMsg($exceptionMsg);
+//    }
+//
+//    /**
+//     * @return string
+//     */
+//    public function getTestName() : string
+//    {
+//        return $this->testName;
+//    }
+//
+//    /**
+//     * @param string $testName
+//     * @return Test
+//     */
+//    public function setTestName(string $testName) : Test
+//    {
+//        Asrt::that($testName)->notEmpty();
+//
+//        $this->testName         = $testName;
+//
+//        return $this;
+//    }
+//
+//    /**
+//     * @return string
+//     */
+//    public function getSuccessMessage() : string
+//    {
+//        if ( ! $this->successMessage )
+//        {
+//            return "Successfully run {$this->testName}";
+//        }
+//
+//        return $this->successMessage;
+//    }
+//
+//    /**
+//     * @param string $successMessage
+//     * @return Test
+//     * @throws AsrtionFailedException
+//     */
+//    public function setSuccessMessage(string $successMessage) : Test
+//    {
+//        $this->successMessage   = $successMessage;
+//
+//        return $this;
+//    }
+//
+//    /**
+//     * @return Closure
+//     */
+//    public function getTest() : Closure
+//    {
+//        return $this->test;
+//    }
+//
+//    /**
+//     * @param Closure $test
+//     * @return Test
+//     */
+//    public function setTest(Closure $test) : Test
+//    {
+//        $this->test             = $test;
+//
+//        return $this;
+//    }
+//
+//    /**
+//     * @return string
+//     */
+//    public function getExceptionType() : string
+//    {
+//        return $this->exceptionType;
+//    }
+//
+//    /**
+//     * @param string $exceptionType
+//     * @return Test
+//     */
+//    public function setExceptionType(string $exceptionType) : Test
+//    {
+//        $this->exceptionType    = $exceptionType;
+//
+//        return $this;
+//    }
+//
+//    /**
+//     * @return string
+//     */
+//    public function getExceptionMsg() : string
+//    {
+//        return $this->exceptionMsg;
+//    }
+//
+//    /**
+//     * @param string $exceptionMsg
+//     * @return Test
+//     */
+//    public function setExceptionMsg(string $exceptionMsg) : Test
+//    {
+//        $this->exceptionMsg     = $exceptionMsg;
+//
+//        return $this;
+//    }
+//
+//    /**
+//     * @return int
+//     */
+//    public function getExceptionCode() : int
+//    {
+//        return $this->exceptionCode;
+//    }
+//
+//    /**
+//     * @param int $exceptionCode
+//     * @return Test
+//     */
+//    public function setExceptionCode(int $exceptionCode) : Test
+//    {
+//        $this->exceptionCode    = $exceptionCode;
+//
+//        return $this;
+//    }
+//
+//    /**
+//     * @param Suite $suite
+//     * @return mixed
+//     */
+//    public function runTest(Suite $suite)
+//    {
+//        return $this->getTest()->__invoke($suite);
+//    }
+//
+//}
 
 /**
  * Class Logger
  *
  * @package Terah\Asrt
  */
-class Logger
-{
-    const EMERGENCY     = 'emergency';
-    const ALERT         = 'alert';
-    const CRITICAL      = 'critical';
-    const ERROR         = 'error';
-    const WARNING       = 'warning';
-    const NOTICE        = 'notice';
-    const INFO          = 'info';
-    const DEBUG         = 'debug';
-
-    const BLACK         = 'black';
-    const DARK_GRAY     = 'dark_gray';
-    const BLUE          = 'blue';
-    const LIGHT_BLUE    = 'light_blue';
-    const GREEN         = 'green';
-    const LIGHT_GREEN   = 'light_green';
-    const CYAN          = 'cyan';
-    const LIGHT_CYAN    = 'light_cyan';
-    const RED           = 'red';
-    const LIGHT_RED     = 'light_red';
-    const PURPLE        = 'purple';
-    const LIGHT_PURPLE  = 'light_purple';
-    const BROWN         = 'brown';
-    const YELLOW        = 'yellow';
-    const MAGENTA       = 'magenta';
-    const LIGHT_GRAY    = 'light_gray';
-    const WHITE         = 'white';
-    const DEFAULT       = 'default';
-    const BOLD          = 'bold';
-
-    /**  @var resource $resource The file handle */
-    protected $resource         = null;
-
-    /** @var string $level */
-    protected $level            = self::INFO;
-
-    /** @var bool $closeLocally */
-    protected $closeLocally     = false;
-
-    /** @var bool */
-    protected $addDate          = true;
-
-    /** @var string  */
-    protected $separator        = ' | ';
-
-    /** @var \Closure */
-    protected $formatter        = null;
-
-    /** @var string  */
-    protected $lastLogEntry     = '';
-
-    /** @var bool|null  */
-    protected $gzipFile         = null;
-
-    /** @var bool  */
-    protected $useLocking       = false;
-
-    static protected $logLevels       = [
-        self::EMERGENCY => [1, self::WHITE,       self::RED,      self::DEFAULT,  'EMERG'],
-        self::ALERT     => [2, self::WHITE,       self::YELLOW,   self::DEFAULT,  'ALERT'],
-        self::CRITICAL  => [3, self::RED,         self::DEFAULT,  self::BOLD ,    'CRIT'],
-        self::ERROR     => [4, self::RED,         self::DEFAULT,  self::DEFAULT,  'ERROR'],
-        self::WARNING   => [5, self::YELLOW,      self::DEFAULT,  self::DEFAULT,  'WARN'],
-        self::NOTICE    => [6, self::CYAN,        self::DEFAULT,  self::DEFAULT,  'NOTE'],
-        self::INFO      => [7, self::GREEN,       self::DEFAULT,  self::DEFAULT,  'INFO'],
-        self::DEBUG     => [8, self::LIGHT_GRAY,  self::DEFAULT,  self::DEFAULT,  'DEBUG'],
-    ];
-
-    static protected $colours   = [
-        'fore' => [
-            self::BLACK         => '0;30',
-            self::DARK_GRAY     => '1;30',
-            self::BLUE          => '0;34',
-            self::LIGHT_BLUE    => '1;34',
-            self::GREEN         => '0;32',
-            self::LIGHT_GREEN   => '1;32',
-            self::CYAN          => '0;36',
-            self::LIGHT_CYAN    => '1;36',
-            self::RED           => '0;31',
-            self::LIGHT_RED     => '1;31',
-            self::PURPLE        => '0;35',
-            self::LIGHT_PURPLE  => '1;35',
-            self::BROWN         => '0;33',
-            self::YELLOW        => '1;33',
-            self::MAGENTA       => '0;35',
-            self::LIGHT_GRAY    => '0;37',
-            self::WHITE         => '1;37',
-        ],
-        'back'  => [
-            self::DEFAULT       => '49',
-            self::BLACK         => '40',
-            self::RED           => '41',
-            self::GREEN         => '42',
-            self::YELLOW        => '43',
-            self::BLUE          => '44',
-            self::MAGENTA       => '45',
-            self::CYAN          => '46',
-            self::LIGHT_GRAY    => '47',
-        ],
-        self::BOLD => [],
-    ];
-
-
-    public function __construct($resource=STDOUT, string $level=self::INFO, bool $useLocking=false, bool $gzipFile=false, bool $addDate=true)
-    {
-        $this->resource     = $resource;
-        $this->setLogLevel($level);
-        $this->useLocking   = $useLocking;
-        $this->gzipFile     = $gzipFile;
-        $this->addDate      = $addDate;
-    }
-
-    /**
-     * System is unusable.
-     *
-     * @param string $message
-     * @param array $context
-     */
-    public function emergency(string $message, array $context=[])
-    {
-        $this->log(self::EMERGENCY, $message, $context);
-    }
-
-    /**
-     * Action must be taken immediately.
-     *
-     * Example: Entire website down, database unavailable, etc. This should
-     * trigger the SMS alerts and wake you up.
-     *
-     * @param string $message
-     * @param array $context
-     */
-    public function alert(string $message, array $context=[])
-    {
-        $this->log(self::ALERT, $message, $context);
-    }
-
-    /**
-     * Critical conditions.
-     *
-     * Example: Application component unavailable, unexpected exception.
-     *
-     * @param string $message
-     * @param array $context
-     */
-    public function critical(string $message, array $context=[])
-    {
-        $this->log(self::CRITICAL, $message, $context);
-    }
-
-    /**
-     * Runtime errors that do not require immediate action but should typically
-     * be logged and monitored.
-     *
-     * @param string $message
-     * @param array $context
-     */
-    public function error(string $message, array $context=[])
-    {
-        $this->log(self::ERROR, $message, $context);
-    }
-
-    /**
-     * Exceptional occurrences that are not errors.
-     *
-     * Example: Use of deprecated APIs, poor use of an API, undesirable things
-     * that are not necessarily wrong.
-     *
-     * @param string $message
-     * @param array $context
-     */
-    public function warning(string $message, array $context=[])
-    {
-        $this->log(self::WARNING, $message, $context);
-    }
-
-    /**
-     * Normal but significant events.
-     *
-     * @param string $message
-     * @param array $context
-     */
-    public function notice(string $message, array $context=[])
-    {
-        $this->log(self::NOTICE, $message, $context);
-    }
-
-    /**
-     * Interesting events.
-     *
-     * Example: User logs in, SQL logs.
-     *
-     * @param string $message
-     * @param array $context
-     */
-    public function info(string $message, array $context=[])
-    {
-        $this->log(self::INFO, $message, $context);
-    }
-
-    /**
-     * Detailed debug information.
-     *
-     * @param string $message
-     * @param array $context
-     */
-    public function debug(string $message, array $context=[])
-    {
-        $this->log(self::DEBUG, $message, $context);
-    }
-
-
-    public function setLogFile($resource) : Logger
-    {
-        $this->resource     = $resource;
-
-        return $this;
-    }
-
-
-    public static function addColour(string $string, string $foregroundColor='', string $backgroundColor='', bool $bold=false) : string
-    {
-        // todo: support bold
-        unset($bold);
-        $coloredString = '';
-        // Check if given foreground color found
-        if ( isset(static::$colours['fore'][$foregroundColor]) )
-        {
-            $coloredString .= "\033[" . static::$colours['fore'][$foregroundColor] . "m";
-        }
-        // Check if given background color found
-        if ( isset(static::$colours['back'][$backgroundColor]) )
-        {
-            $coloredString .= "\033[" . static::$colours['back'][$backgroundColor] . "m";
-        }
-        // Add string and end coloring
-        $coloredString .=  $string . "\033[0m";
-
-        return $coloredString;
-    }
-
-
-    public function colourize(string $string, string $foregroundColor='', string $backgroundColor='', bool $bold=false) : string
-    {
-        return static::addColour($string, $foregroundColor, $backgroundColor, $bold);
-    }
-
-    /**
-     * @param string $level Ignore logging attempts at a level less the $level
-     * @return Logger
-     */
-    public function setLogLevel(string $level) : Logger
-    {
-        if ( ! isset(static::$logLevels[$level]) )
-        {
-            throw new \InvalidArgumentException("Log level is invalid");
-        }
-        $this->level            = static::$logLevels[$level][0];
-
-        return $this;
-    }
-
-
-    public function lock() : Logger
-    {
-        $this->useLocking       = true;
-
-        return $this;
-    }
-
-
-    public function gzipped() : Logger
-    {
-        $this->gzipFile         = true;
-
-        return $this;
-    }
-
-
-    public function formatter(callable $fnFormatter) : Logger
-    {
-        $this->formatter        = $fnFormatter;
-
-        return $this;
-    }
-
-    /**
-     * Log messages to resource
-     *
-     * @param mixed          $level    The level of the log message
-     * @param string         $message  If an object is passed it must implement __toString()
-     * @param array          $context  Placeholders to be substituted in the message
-     */
-    public function log($level, $message, array $context=[])
-    {
-        $level                  = isset(static::$logLevels[$level]) ? $level : self::INFO;
-        list($logLevel, $fore, $back, $style) = static::$logLevels[$level];
-        unset($style);
-        if ( $logLevel > $this->level )
-        {
-            return ;
-        }
-        if ( is_callable($this->formatter) )
-        {
-            $message                = $this->formatter->__invoke(static::$logLevels[$level][4], $message, $context);
-        }
-        else
-        {
-            $message                = $this->formatMessage($level, $message, $context);
-        }
-        $this->lastLogEntry     = $message;
-        $this->write($this->colourize($message, $fore, $back) . PHP_EOL);
-    }
-
-
-    public static function style(string $style, string $message) : string
-    {
-        $style = isset(static::$logLevels[$style]) ? $style : self::INFO;
-        list($logLevel, $fore, $back, $style) = static::$logLevels[$style];
-        unset($logLevel, $style);
-
-        return static::addColour($message, $fore, $back);
-    }
-
-
-    protected function formatMessage(string $level, string $message, array $context=[]) : string
-    {
-        # Handle objects implementing __toString
-        $message            = (string) $message;
-        $message            .= empty($context) ? '' : PHP_EOL . json_encode($context, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-        $data               = $this->addDate ? ['date' => date('Y-m-d H:i:s')] : [];
-        $data['level']      = strtoupper(str_pad(static::$logLevels[$level][4], 5, ' ', STR_PAD_RIGHT));
-        $data['message']    = $message;
-
-        return implode($this->separator, $data);
-    }
-
-    /**
-     * Write the content to the stream
-     *
-     * @param  string $content
-     */
-    public function write(string $content)
-    {
-        $resource = $this->getResource();
-        if ( $this->useLocking )
-        {
-            flock($resource, LOCK_EX);
-        }
-        gzwrite($resource, $content);
-        if ( $this->useLocking )
-        {
-            flock($resource, LOCK_UN);
-        }
-    }
-
-    /**
-     * @return mixed|resource
-     * @throws \Exception
-     */
-    protected function getResource()
-    {
-        if ( is_resource($this->resource) )
-        {
-            return $this->resource;
-        }
-        $fileName               = $this->resource;
-        $this->closeLocally     = true;
-        $this->resource         = $this->openResource();
-        if ( ! is_resource($this->resource) )
-        {
-            throw new \Exception("The resource ({$fileName}) could not be opened");
-        }
-
-        return $this->resource;
-    }
-
-
-    public function getLastLogEntry() : string
-    {
-        return $this->lastLogEntry;
-    }
-
-    /**
-     * @return resource
-     */
-    protected function openResource()
-    {
-        if ( $this->gzipFile )
-        {
-            return gzopen($this->resource, 'a');
-        }
-
-        return fopen($this->resource, 'a');
-    }
-
-
-    public function __destruct()
-    {
-        if ($this->closeLocally)
-        {
-            gzclose($this->getResource());
-        }
-    }
-
-}
+//class Logger
+//{
+//    const EMERGENCY     = 'emergency';
+//    const ALERT         = 'alert';
+//    const CRITICAL      = 'critical';
+//    const ERROR         = 'error';
+//    const WARNING       = 'warning';
+//    const NOTICE        = 'notice';
+//    const INFO          = 'info';
+//    const DEBUG         = 'debug';
+//
+//    const BLACK         = 'black';
+//    const DARK_GRAY     = 'dark_gray';
+//    const BLUE          = 'blue';
+//    const LIGHT_BLUE    = 'light_blue';
+//    const GREEN         = 'green';
+//    const LIGHT_GREEN   = 'light_green';
+//    const CYAN          = 'cyan';
+//    const LIGHT_CYAN    = 'light_cyan';
+//    const RED           = 'red';
+//    const LIGHT_RED     = 'light_red';
+//    const PURPLE        = 'purple';
+//    const LIGHT_PURPLE  = 'light_purple';
+//    const BROWN         = 'brown';
+//    const YELLOW        = 'yellow';
+//    const MAGENTA       = 'magenta';
+//    const LIGHT_GRAY    = 'light_gray';
+//    const WHITE         = 'white';
+//    const DEFAULT       = 'default';
+//    const BOLD          = 'bold';
+//
+//    /**  @var resource $resource The file handle */
+//    protected $resource         = null;
+//
+//    /** @var string $level */
+//    protected $level            = self::INFO;
+//
+//    /** @var bool $closeLocally */
+//    protected $closeLocally     = false;
+//
+//    /** @var bool */
+//    protected $addDate          = true;
+//
+//    /** @var string  */
+//    protected $separator        = ' | ';
+//
+//    /** @var \Closure */
+//    protected $formatter        = null;
+//
+//    /** @var string  */
+//    protected $lastLogEntry     = '';
+//
+//    /** @var bool|null  */
+//    protected $gzipFile         = null;
+//
+//    /** @var bool  */
+//    protected $useLocking       = false;
+//
+//    static protected $logLevels       = [
+//        self::EMERGENCY => [1, self::WHITE,       self::RED,      self::DEFAULT,  'EMERG'],
+//        self::ALERT     => [2, self::WHITE,       self::YELLOW,   self::DEFAULT,  'ALERT'],
+//        self::CRITICAL  => [3, self::RED,         self::DEFAULT,  self::BOLD ,    'CRIT'],
+//        self::ERROR     => [4, self::RED,         self::DEFAULT,  self::DEFAULT,  'ERROR'],
+//        self::WARNING   => [5, self::YELLOW,      self::DEFAULT,  self::DEFAULT,  'WARN'],
+//        self::NOTICE    => [6, self::CYAN,        self::DEFAULT,  self::DEFAULT,  'NOTE'],
+//        self::INFO      => [7, self::GREEN,       self::DEFAULT,  self::DEFAULT,  'INFO'],
+//        self::DEBUG     => [8, self::LIGHT_GRAY,  self::DEFAULT,  self::DEFAULT,  'DEBUG'],
+//    ];
+//
+//    static protected $colours   = [
+//        'fore' => [
+//            self::BLACK         => '0;30',
+//            self::DARK_GRAY     => '1;30',
+//            self::BLUE          => '0;34',
+//            self::LIGHT_BLUE    => '1;34',
+//            self::GREEN         => '0;32',
+//            self::LIGHT_GREEN   => '1;32',
+//            self::CYAN          => '0;36',
+//            self::LIGHT_CYAN    => '1;36',
+//            self::RED           => '0;31',
+//            self::LIGHT_RED     => '1;31',
+//            self::PURPLE        => '0;35',
+//            self::LIGHT_PURPLE  => '1;35',
+//            self::BROWN         => '0;33',
+//            self::YELLOW        => '1;33',
+//            self::MAGENTA       => '0;35',
+//            self::LIGHT_GRAY    => '0;37',
+//            self::WHITE         => '1;37',
+//        ],
+//        'back'  => [
+//            self::DEFAULT       => '49',
+//            self::BLACK         => '40',
+//            self::RED           => '41',
+//            self::GREEN         => '42',
+//            self::YELLOW        => '43',
+//            self::BLUE          => '44',
+//            self::MAGENTA       => '45',
+//            self::CYAN          => '46',
+//            self::LIGHT_GRAY    => '47',
+//        ],
+//        self::BOLD => [],
+//    ];
+//
+//
+//    public function __construct($resource=STDOUT, string $level=self::INFO, bool $useLocking=false, bool $gzipFile=false, bool $addDate=true)
+//    {
+//        $this->resource     = $resource;
+//        $this->setLogLevel($level);
+//        $this->useLocking   = $useLocking;
+//        $this->gzipFile     = $gzipFile;
+//        $this->addDate      = $addDate;
+//    }
+//
+//    /**
+//     * System is unusable.
+//     *
+//     * @param string $message
+//     * @param array $context
+//     */
+//    public function emergency(string $message, array $context=[])
+//    {
+//        $this->log(self::EMERGENCY, $message, $context);
+//    }
+//
+//    /**
+//     * Action must be taken immediately.
+//     *
+//     * Example: Entire website down, database unavailable, etc. This should
+//     * trigger the SMS alerts and wake you up.
+//     *
+//     * @param string $message
+//     * @param array $context
+//     */
+//    public function alert(string $message, array $context=[])
+//    {
+//        $this->log(self::ALERT, $message, $context);
+//    }
+//
+//    /**
+//     * Critical conditions.
+//     *
+//     * Example: Application component unavailable, unexpected exception.
+//     *
+//     * @param string $message
+//     * @param array $context
+//     */
+//    public function critical(string $message, array $context=[])
+//    {
+//        $this->log(self::CRITICAL, $message, $context);
+//    }
+//
+//    /**
+//     * Runtime errors that do not require immediate action but should typically
+//     * be logged and monitored.
+//     *
+//     * @param string $message
+//     * @param array $context
+//     */
+//    public function error(string $message, array $context=[])
+//    {
+//        $this->log(self::ERROR, $message, $context);
+//    }
+//
+//    /**
+//     * Exceptional occurrences that are not errors.
+//     *
+//     * Example: Use of deprecated APIs, poor use of an API, undesirable things
+//     * that are not necessarily wrong.
+//     *
+//     * @param string $message
+//     * @param array $context
+//     */
+//    public function warning(string $message, array $context=[])
+//    {
+//        $this->log(self::WARNING, $message, $context);
+//    }
+//
+//    /**
+//     * Normal but significant events.
+//     *
+//     * @param string $message
+//     * @param array $context
+//     */
+//    public function notice(string $message, array $context=[])
+//    {
+//        $this->log(self::NOTICE, $message, $context);
+//    }
+//
+//    /**
+//     * Interesting events.
+//     *
+//     * Example: User logs in, SQL logs.
+//     *
+//     * @param string $message
+//     * @param array $context
+//     */
+//    public function info(string $message, array $context=[])
+//    {
+//        $this->log(self::INFO, $message, $context);
+//    }
+//
+//    /**
+//     * Detailed debug information.
+//     *
+//     * @param string $message
+//     * @param array $context
+//     */
+//    public function debug(string $message, array $context=[])
+//    {
+//        $this->log(self::DEBUG, $message, $context);
+//    }
+//
+//
+//    public function setLogFile($resource) : Logger
+//    {
+//        $this->resource     = $resource;
+//
+//        return $this;
+//    }
+//
+//
+//    public static function addColour(string $string, string $foregroundColor='', string $backgroundColor='', bool $bold=false) : string
+//    {
+//        // todo: support bold
+//        unset($bold);
+//        $coloredString = '';
+//        // Check if given foreground color found
+//        if ( isset(static::$colours['fore'][$foregroundColor]) )
+//        {
+//            $coloredString .= "\033[" . static::$colours['fore'][$foregroundColor] . "m";
+//        }
+//        // Check if given background color found
+//        if ( isset(static::$colours['back'][$backgroundColor]) )
+//        {
+//            $coloredString .= "\033[" . static::$colours['back'][$backgroundColor] . "m";
+//        }
+//        // Add string and end coloring
+//        $coloredString .=  $string . "\033[0m";
+//
+//        return $coloredString;
+//    }
+//
+//
+//    public function colourize(string $string, string $foregroundColor='', string $backgroundColor='', bool $bold=false) : string
+//    {
+//        return static::addColour($string, $foregroundColor, $backgroundColor, $bold);
+//    }
+//
+//    /**
+//     * @param string $level Ignore logging attempts at a level less the $level
+//     * @return Logger
+//     */
+//    public function setLogLevel(string $level) : Logger
+//    {
+//        if ( ! isset(static::$logLevels[$level]) )
+//        {
+//            throw new \InvalidArgumentException("Log level is invalid");
+//        }
+//        $this->level            = static::$logLevels[$level][0];
+//
+//        return $this;
+//    }
+//
+//
+//    public function lock() : Logger
+//    {
+//        $this->useLocking       = true;
+//
+//        return $this;
+//    }
+//
+//
+//    public function gzipped() : Logger
+//    {
+//        $this->gzipFile         = true;
+//
+//        return $this;
+//    }
+//
+//
+//    public function formatter(callable $fnFormatter) : Logger
+//    {
+//        $this->formatter        = $fnFormatter;
+//
+//        return $this;
+//    }
+//
+//    /**
+//     * Log messages to resource
+//     *
+//     * @param mixed          $level    The level of the log message
+//     * @param string         $message  If an object is passed it must implement __toString()
+//     * @param array          $context  Placeholders to be substituted in the message
+//     */
+//    public function log($level, $message, array $context=[])
+//    {
+//        $level                  = isset(static::$logLevels[$level]) ? $level : self::INFO;
+//        list($logLevel, $fore, $back, $style) = static::$logLevels[$level];
+//        unset($style);
+//        if ( $logLevel > $this->level )
+//        {
+//            return ;
+//        }
+//        if ( is_callable($this->formatter) )
+//        {
+//            $message                = $this->formatter->__invoke(static::$logLevels[$level][4], $message, $context);
+//        }
+//        else
+//        {
+//            $message                = $this->formatMessage($level, $message, $context);
+//        }
+//        $this->lastLogEntry     = $message;
+//        $this->write($this->colourize($message, $fore, $back) . PHP_EOL);
+//    }
+//
+//
+//    public static function style(string $style, string $message) : string
+//    {
+//        $style = isset(static::$logLevels[$style]) ? $style : self::INFO;
+//        list($logLevel, $fore, $back, $style) = static::$logLevels[$style];
+//        unset($logLevel, $style);
+//
+//        return static::addColour($message, $fore, $back);
+//    }
+//
+//
+//    protected function formatMessage(string $level, string $message, array $context=[]) : string
+//    {
+//        # Handle objects implementing __toString
+//        $message            = (string) $message;
+//        $message            .= empty($context) ? '' : PHP_EOL . json_encode($context, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+//        $data               = $this->addDate ? ['date' => date('Y-m-d H:i:s')] : [];
+//        $data['level']      = strtoupper(str_pad(static::$logLevels[$level][4], 5, ' ', STR_PAD_RIGHT));
+//        $data['message']    = $message;
+//
+//        return implode($this->separator, $data);
+//    }
+//
+//    /**
+//     * Write the content to the stream
+//     *
+//     * @param  string $content
+//     */
+//    public function write(string $content)
+//    {
+//        $resource = $this->getResource();
+//        if ( $this->useLocking )
+//        {
+//            flock($resource, LOCK_EX);
+//        }
+//        gzwrite($resource, $content);
+//        if ( $this->useLocking )
+//        {
+//            flock($resource, LOCK_UN);
+//        }
+//    }
+//
+//    /**
+//     * @return mixed|resource
+//     * @throws \Exception
+//     */
+//    protected function getResource()
+//    {
+//        if ( is_resource($this->resource) )
+//        {
+//            return $this->resource;
+//        }
+//        $fileName               = $this->resource;
+//        $this->closeLocally     = true;
+//        $this->resource         = $this->openResource();
+//        if ( ! is_resource($this->resource) )
+//        {
+//            throw new \Exception("The resource ({$fileName}) could not be opened");
+//        }
+//
+//        return $this->resource;
+//    }
+//
+//
+//    public function getLastLogEntry() : string
+//    {
+//        return $this->lastLogEntry;
+//    }
+//
+//    /**
+//     * @return resource
+//     */
+//    protected function openResource()
+//    {
+//        if ( $this->gzipFile )
+//        {
+//            return gzopen($this->resource, 'a');
+//        }
+//
+//        return fopen($this->resource, 'a');
+//    }
+//
+//
+//    public function __destruct()
+//    {
+//        if ($this->closeLocally)
+//        {
+//            gzclose($this->getResource());
+//        }
+//    }
+//
+//}
 
 class CoverageReport extends \SplFileObject
 {

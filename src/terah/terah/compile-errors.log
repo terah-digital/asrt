@@ -1,5 +1,0 @@
-/src/src/terah/terah/ext/terah/asrt/asrt.zep.c: In function 'zim_Terah_Asrt_Asrt_date':
-/src/src/terah/terah/ext/terah/asrt/asrt.zep.c:1438:51: warning: unknown escape sequence: '\D'
-   _4 = ZEPHIR_IS_STRING_IDENTICAL(&_2, "\DateTime");
-                                                   ^
-/src/src/terah/terah/ext/terah/asrt/asrt.zep.c:1438:51: warning: unknown escape sequence: '\D'

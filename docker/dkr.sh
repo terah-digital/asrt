@@ -51,8 +51,14 @@ function push {
 
 function bash {
 
-    echo "docker run  --rm -it -v \"$(pwd):/src\" -e \"PHP_IDE_CONFIG=asrt.local\" -e \"XDEBUG_CONFIG=idekey=PHPSTORM\" ${IMAGE_NAME} bash"
-    docker run  --rm -it -v "$(pwd):/src" -e "PHP_IDE_CONFIG=serverName=asrt.local" -e "XDEBUG_CONFIG=idekey=PHPSTORM" ${IMAGE_NAME} bash
+    echo "docker run --name=\"asrt\" --rm -it -v \"$(pwd)/..:/src\" -e \"PHP_IDE_CONFIG=asrt.local\" -e \"XDEBUG_CONFIG=idekey=PHPSTORM\" ${IMAGE_NAME} bash"
+    docker run --name="asrt"  --rm -it -v "$(pwd)/..:/src" -e "PHP_IDE_CONFIG=serverName=asrt.local" -e "XDEBUG_CONFIG=idekey=PHPSTORM" ${IMAGE_NAME} bash
+}
+
+function exec {
+
+    echo "docker exec -it asrt ${@}"
+    docker exec -it asrt "${@}"
 }
 
 function zephir {
@@ -82,6 +88,11 @@ case ${COMMAND} in
         bash)
 
             bash
+            ;;
+
+        exec)
+
+            exec "${@:2}"
             ;;
 
         login)

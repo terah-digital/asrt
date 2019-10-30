@@ -83,6 +83,7 @@ class Asrt
     const INVALID_DATE_RANGE            = 72;
     const INVALID_UNC_PATH              = 73;
     const INVALID_DRIVE_LETTER          = 74;
+    const INVALID_NOT_VALID_REGEX       = 75;
 
     const EMERGENCY                     = "emergency";
     const ALERT                         = "alert";
@@ -533,7 +534,7 @@ class Asrt
         return $this;
     }
     
-    public function true(string $message='', string $fieldName='') : Asrt
+    public function isTrue(string $message='', string $fieldName='') : Asrt
     {
         return $this;
     }
@@ -543,7 +544,7 @@ class Asrt
         return $this;
     }
     
-    public function false(string $message='', string $fieldName='') : Asrt
+    public function isFalse(string $message='', string $fieldName='') : Asrt
     {
         return $this;
     }

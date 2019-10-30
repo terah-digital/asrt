@@ -315,9 +315,9 @@ Tester::suite('AsrtSuite')
 
     ->test('testInvalidRegex', function(Suite $suite) {
 
-        Asrt::that("foo")->regex("(bar)");
+        Asrt::that("foo")->regex("bar)");
 
-    }, '', Asrt::INVALID_REGEX, AssertionFailedException::class)
+    }, '', Asrt::INVALID_NOT_VALID_REGEX, AssertionFailedException::class)
 
     ->test('testInvalidRegexValueNotString', function(Suite $suite) {
 
@@ -614,12 +614,12 @@ Tester::suite('AsrtSuite')
 
     ->test('testValidTrue', function(Suite $suite) {
 
-        Asrt::that(1 == 1)->true();
+        Asrt::that(1 == 1)->isTrue();
     })
 
     ->test('testInvalidTrue', function(Suite $suite) {
 
-        Asrt::that(false)->true();
+        Asrt::that(false)->isTrue();
     
     }, '', Asrt::INVALID_TRUE, AssertionFailedException::class)
 
@@ -934,12 +934,12 @@ Tester::suite('AsrtSuite')
 
     ->test('testAllWithSimpleAssertion', function(Suite $suite) {
 
-        Asrt::that([true, true])->all()->true();
+        Asrt::that([true, true])->all()->isTrue();
     })
 
     ->test('testAllWithSimpleAssertionThrowsExceptionOnElementThatFailsAssertion', function(Suite $suite) {
 
-        Asrt::that([true, false])->all()->true();
+        Asrt::that([true, false])->all()->isTrue();
 
     }, '', Asrt::INVALID_TRUE, AssertionFailedException::class)
 
@@ -956,7 +956,7 @@ Tester::suite('AsrtSuite')
 
     ->test('testAllWithNoValueThrows', function(Suite $suite) {
 
-        Asrt::that(null)->all()->true();
+        Asrt::that(null)->all()->isTrue();
 
     }, '', Asrt::INVALID_TRAVERSABLE, AssertionFailedException::class)
 
@@ -1015,6 +1015,17 @@ Tester::suite('AsrtSuite')
         Asrt::that('notAnObject')->isObject();
 
     }, '', Asrt::INVALID_OBJECT, AssertionFailedException::class)
+
+    ->test('testValidIsAusMobile', function(Suite $suite) {
+
+        Asrt::that('0438333333')->ausMobile();
+    })
+
+    ->test('testInvalidIsAusMobile', function(Suite $suite) {
+
+        Asrt::that('12341234')->ausMobile();
+
+    }, '', Asrt::INVALID_AUS_MOBILE, AssertionFailedException::class)
 
     ->test('testValidMethodExists', function(Suite $suite) {
 
