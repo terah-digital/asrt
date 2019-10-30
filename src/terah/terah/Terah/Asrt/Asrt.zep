@@ -200,9 +200,7 @@ class Asrt
         return this;
     }
 
-    /**
-     * Allow value to pass assertion if it is null.
-     */
+
     public function nullOr(bool nullOr=true) -> <Asrt>
     {
         let this->nullOr        = nullOr;
@@ -482,35 +480,21 @@ class Asrt
         return this;
     }
 
-//    /**
-//     * Assert that value can be called as a function (using is_callable()).
-//     *
-//     * @param string message
-//     * @param string fieldName
-//     * @return Assert
-//     * @throws AssertionFailedException
-//     */
-//    public function isCallable(string message="", string fieldName="") -> <Asrt>
-//    {
-//        if this->doAllOrNullOr(__FUNCTION__, func_get_args())
-//        {
-//            return this;
-//        }
-//        if unlikely ! is_callable(this->value)
-//        {
-//            message = message ?: this->overrideError;
-//            message = sprintf(
-//                message ?: "Value '%s' is not callable.",
-//                this->stringify(this->value)
-//            );
-//
-//            throw this->createException(message, this->overrideCode ?: Asrt::INVALID_NOT_EQ, fieldName);
-//            throw this->getException(Asrt::INVALID_FALSE, message, "Value '%s' is not FALSE.", fieldName);
-//        }
-//
-//        return this;
-//    }
-//
+
+    public function isCallable(string message="", string fieldName="") -> <Asrt>
+    {
+        if this->doAllOrNullOr(__FUNCTION__, func_get_args())
+        {
+            return this;
+        }
+        if unlikely ! is_callable(this->value)
+        {
+            throw this->getException(Asrt::INVALID_NOT_EQ, message, "Value '%s' is not callable.", fieldName);
+        }
+
+        return this;
+    }
+
 
     public function notSame(value2, string message="", string fieldName="") -> <Asrt>
     {
@@ -529,54 +513,66 @@ class Asrt
 
     public function id(string message="", string fieldName="") -> <Asrt>
     {
-        var msg             = message;
-        let msg             = msg ? msg : this->overrideError;
-        let msg             = msg ? msg : "Value '%s' is not an integer id.";
+        if this->doAllOrNullOr(__FUNCTION__, func_get_args())
+        {
+            return this;
+        }
+        this->isInt(message, fieldName);
+        if unlikely this->value > 0
+        {
+            throw this->getException(Asrt::INVALID_RANGE, message, "Value '%s' is not an integer id.", fieldName);
+        }
 
-        return this->nonEmptyInt(message, fieldName)->range(1, PHP_INT_MAX, message, fieldName);
+        return this;
     }
 
 
     public function unsignedInt(string message="", string fieldName="") -> <Asrt>
     {
-        var msg             = message;
-        let msg             = msg ? msg : this->overrideError;
-        let msg             = msg ? msg : "Value '%s' is not an integer id.";
+        if this->doAllOrNullOr(__FUNCTION__, func_get_args())
+        {
+            return this;
+        }
+        this->isInt(message, fieldName);
+        if unlikely this->value > -1
+        {
+            throw this->getException(Asrt::INVALID_RANGE, message, "Value '%s' is not an unsigned integer.", fieldName);
+        }
 
-        return this->isInt(message, fieldName)->range(0, PHP_INT_MAX, message, fieldName);
+        return this;
     }
 
-//    /**
-//     * Assert that value is a valid flag (0 or 1).
-//     *
-//     * @param string message
-//     * @param string fieldName
-//     * @return Assert
-//     * @throws AssertionFailedException
-//     */
-//    public function flag(string message="", string fieldName="") -> <Asrt>
-//    {
-//        message = message ?: this->overrideError;
-//        message = message ?: "Value '%s' is not a 0 or 1.";
-//
-//        return this->range(0, 1, message, fieldName);
-//    }
-//
-//    /**
-//     * Assert that value is a valid status (-1, 0, or 1).
-//     *
-//     * @param string message
-//     * @param string fieldName
-//     * @return Assert
-//     * @throws AssertionFailedException
-//     */
-//    public function status(string message="", string fieldName="") -> <Asrt>
-//    {
-//        message = message ?: this->overrideError;
-//        message = message ?: "Value '%s' is not a valid status.";
-//
-//        return this->isInt(message, fieldName)->inArray([-1, 0, 1]);
-//    }
+
+    public function flag(string message="", string fieldName="") -> <Asrt>
+    {
+        if this->doAllOrNullOr(__FUNCTION__, func_get_args())
+        {
+            return this;
+        }
+        this->numeric(message, fieldName);
+        if unlikely ! in_array(this->value,  [0, 1])
+        {
+            throw this->getException(Asrt::INVALID_RANGE, message, "Value '%s' is not a 0 or 1.", fieldName);
+        }
+
+        return this;
+    }
+
+
+    public function status(string message="", string fieldName="") -> <Asrt>
+    {
+        if this->doAllOrNullOr(__FUNCTION__, func_get_args())
+        {
+            return this;
+        }
+        this->numeric(message, fieldName);
+        if unlikely ! in_array(this->value,  [-1, 0, 1])
+        {
+            throw this->getException(Asrt::INVALID_RANGE, message, "Value '%s' is not a valid status.");
+        }
+
+        return this;
+    }
 
 
     public function nullOrId(string message="", string fieldName="") -> <Asrt>

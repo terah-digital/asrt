@@ -1,6 +1,7 @@
 namespace Terah\Asrt;
 
-use \stdClass;
+use stdClass;
+use Terah\Utils\Str;
 
 /**
  * Assert
@@ -49,7 +50,7 @@ class AssertionFailedException extends \Exception
 
                 let className           = point["class"];
             }
-            if ( className !== "\\Terah\Asrt\Asrt" )
+            if ( strpos("Asrt", className) === false )
             {
                 if ! empty stackTrace[idx - 1] {
 
@@ -156,12 +157,13 @@ class AssertionFailedException extends \Exception
             {
                 continue;
             }
-            var file                = static::beforeLast(".php", static::afterLast("/", trace->file));
+            var file                = Str::beforeLast(".php", Str::afterLast("/", trace->file));
             if ( in_array(file, ["AssertionChain", "Assertion"]) )
             {
                 continue;
             }
-            return "{trace->file}:{trace->line}";
+
+            return printf("%s:%d", trace->file, trace->line);
         }
 
         return "";
@@ -181,57 +183,5 @@ class AssertionFailedException extends \Exception
         }
 
         return this->location;
-    }
-
-    /**
-     * @param string needle
-     * @param string haystack
-     * @param bool returnOriginal
-     * @return string
-     */
-    public static function afterLast(string needle, string haystack, bool returnOriginal=false) -> string
-    {
-        if ( static::strrevpos(haystack, needle) !== -1 )
-        {
-            return mb_substr(haystack, static::strrevpos(haystack, needle) + mb_strlen(needle));
-        }
-        if returnOriginal {
-
-            return haystack;
-        }
-
-        return "";
-    }
-
-    /**
-     * @param string string
-     * @param string needle
-     * @return int
-     */
-    public static function strrevpos(string str, string needle) -> int
-    {
-        var revStr          = mb_strpos(strrev(str), strrev(needle));
-        if revStr === false {
-
-            return -1;
-        }
-
-        return mb_strlen(str) - revStr - mb_strlen(needle);
-    }
-
-    /**
-     * @param string needle
-     * @param string haystack
-     * @return string
-     */
-    public static function beforeLast(string needle, string haystack) -> string
-    {
-        var position   = static::strrevpos(haystack, needle);
-        if position === -1 {
-
-            return "";
-        }
-
-        return mb_substr(haystack, 0, static::strrevpos(haystack, needle));
     }
 }

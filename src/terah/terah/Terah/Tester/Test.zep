@@ -1,6 +1,7 @@
-namespace Terah\Asrt;
+namespace Terah\Tester;
 
 use Closure;
+use Terah\Asrt\Asrt;
 
 class Test
 {

@@ -5,7 +5,7 @@ namespace Terah\Asrt\Test;
 
 use Terah\Asrt\Asrt;
 use Terah\Asrt\AssertionFailedException;
-use Terah\Asrt\Tester;
+use Terah\Tester\Tester;
 use Terah\Asrt\Suite;
 use Terah\Asrt\ValidationFailedException;
 use DateTime;
@@ -13,7 +13,8 @@ use stdClass;
 use ArrayObject;
 use Countable;
 
-Tester::suite('AsrtSuite')
+$tester                 = $tester ??0?: new Tester;
+$tester->suite('AsrtSuite')
 
     ->fixture('InvalidFloats', function() {
 
