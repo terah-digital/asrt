@@ -17,7 +17,7 @@ DOCKER_REGISTRY_PASS=
 . ./.env
 
 COMMAND=${1}
-IMAGE_NAME="prism/asrt"
+IMAGE_NAME="${DOCKER_REGISTRY_GROUP}/asrt"
 FULL_IMAGE_NAME="${DOCKER_REGISTRY_HOST}/${IMAGE_NAME}:latest"
 IMAGE_URL="https://${DOCKER_REGISTRY_HOST}/${IMAGE_NAME}:latest"
 
@@ -51,8 +51,8 @@ function push {
 
 function bash {
 
-    echo "docker run --name=\"asrt\" --rm -it -v \"$(pwd)/..:/src\" -e \"PHP_IDE_CONFIG=asrt.local\" -e \"XDEBUG_CONFIG=idekey=PHPSTORM\" ${IMAGE_NAME} bash"
-    docker run --name="asrt"  --rm -it -v "$(pwd)/..:/src" -e "PHP_IDE_CONFIG=serverName=asrt.local" -e "XDEBUG_CONFIG=idekey=PHPSTORM" ${IMAGE_NAME} bash
+    echo "docker run --name=\"asrt\" --rm -it -v \"$(pwd)/src:/src\" -e \"PHP_IDE_CONFIG=asrt.local\" -e \"XDEBUG_CONFIG=idekey=PHPSTORM\" ${IMAGE_NAME} bash"
+    docker run --name="asrt"  --rm -it -v "$(pwd)/src:/src" -e "PHP_IDE_CONFIG=serverName=asrt.local" -e "XDEBUG_CONFIG=idekey=PHPSTORM" ${IMAGE_NAME} bash
 }
 
 function exec {
@@ -64,13 +64,13 @@ function exec {
 function zephir {
 
   echo "docker run -it ${IMAGE_NAME} zephir ${@}"
-  docker run -it -v "$(pwd)/../:/src/" ${IMAGE_NAME} zephir "${@}"
+  docker run -it -v "$(pwd)/src:/src/" ${IMAGE_NAME} zephir "${@}"
 }
 
-function test {
+function runTest {
 
-    echo "docker run --name=\"asrt\" --rm -it -v \"$(pwd)/..:/src\" -e \"PHP_IDE_CONFIG=asrt.local\" -e \"XDEBUG_CONFIG=idekey=PHPSTORM\" ${IMAGE_NAME} /src/src/tester ${@}"
-    docker run --name="asrt"  --rm -it -v "$(pwd)/..:/src" -e "PHP_IDE_CONFIG=serverName=asrt.local" -e "XDEBUG_CONFIG=idekey=PHPSTORM" ${IMAGE_NAME} /src/src/tester "${@}"
+    echo "docker run --name=\"asrt\" --rm -it -v \"$(pwd)/src:/src\" -e \"PHP_IDE_CONFIG=asrt.local\" -e \"XDEBUG_CONFIG=idekey=PHPSTORM\" ${IMAGE_NAME} /src/src/tester ${@}"
+    docker run --name="asrt"  --rm -it -v "$(pwd)/src:/src" -e "PHP_IDE_CONFIG=serverName=asrt.local" -e "XDEBUG_CONFIG=idekey=PHPSTORM" ${IMAGE_NAME} /src/src/tester "${@}"
 }
 
 
@@ -117,9 +117,9 @@ case ${COMMAND} in
             zephir "${@:2}"
             ;;
 
-        test)
+        runTest)
 
-            test "${@:2}"
+            runTest "${@:2}"
             ;;
 
 esac
