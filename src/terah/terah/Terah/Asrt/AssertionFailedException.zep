@@ -45,6 +45,10 @@ class AssertionFailedException extends \Exception
         var point               = [];
         for idx, point in stackTrace {
 
+            if idx > 500
+            {
+                break;
+            }
             var className           = "";
             if ! empty point["class"] {
 
@@ -52,8 +56,10 @@ class AssertionFailedException extends \Exception
             }
             if ( strpos("Asrt", className) === false )
             {
-                if ! empty stackTrace[idx - 1] {
-
+                var lastLine;
+                let lastLine            = idx - 1;
+                if array_key_exists(lastLine, stackTrace)
+                {
                     let this->location  = (object)stackTrace[idx - 1];
                 }
                 else
@@ -163,7 +169,7 @@ class AssertionFailedException extends \Exception
                 continue;
             }
 
-            return printf("%s:%d", trace->file, trace->line);
+            return sprintf("%s:%d", trace->file, trace->line);
         }
 
         return "";

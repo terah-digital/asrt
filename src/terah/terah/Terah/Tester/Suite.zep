@@ -38,19 +38,36 @@ class Suite
     protected runCount         = 0;
 
 
+    public function __construct(<LoggerInterface> logger) 
+    {
+        let this->logger        = logger;
+    }
+
+
+    public function getStats() -> string
+    {
+        var out                 = sprintf("Num tests: %d", count(this->tests));
+
+        return out;
+    }
+
+
     public function run(string filter="") -> int
     {
         var filter              = preg_quote(filter, "/");
         var func;
+        this->logger->debug(sprintf("Running %d suiteUps", count(this->suiteUps)));
         for func in this->suiteUps
         {
             func->__invoke(this);
         }
+        this->logger->debug(sprintf("Running test %d cases with filter %s", count(this->tests), filter));
         var testCase;
         for testCase in this->tests
         {
             this->runTest(testCase, filter);
         }
+        this->logger->debug(sprintf("Running %d suiteDowns", count(this->suiteDowns)));
         for func in this->suiteDowns
         {
             func->__invoke(this);
@@ -65,14 +82,15 @@ class Suite
         var testName            = testCase->getTestName();
         var func;
         var e;
-        if filter && ! preg_match("/{filter}/", testName)
+        this->logger->info(sprintf("[%s] - Testing filer (%s)", testName, filter));
+        if filter && ! preg_match(sprintf("/%s/", filter), testName)
         {
             return true;
         }
         let this->runCount++;
         try
         {
-            this->getLogger()->info("[{testName}] - Starting...");
+            this->logger->info(sprintf("[%s] - Starting...", testName));
             for func in this->setUps
             {
                 func->__invoke(this);
@@ -80,13 +98,13 @@ class Suite
             testCase->runTest(this);
             if ( testCase->exceptionType )
             {
-                throw new \Exception("The test was suppose to throw a {testCase->exceptionType} exception but didn't");
+                throw new \Exception(sprintf("The test was suppose to throw a %s exception but didn't", testCase->exceptionType));
             }
             for func in this->tearDowns
             {
                 func->__invoke(this);
             }
-            this->getLogger()->info("[" . testName . "] - " . testCase->getSuccessMessage());
+            this->logger->info(sprintf("[%s] - %d", testName, testCase->getSuccessMessage()));
         }
         catch Throwable, e
         {
@@ -95,37 +113,37 @@ class Suite
             var expectedMsg         = testCase->getExceptionMsg();
             var code                = e->getCode();
             var message             = e->getMessage();
-            var exception           = get_class(e);
+            var exceptionClass      = get_class(e);
             var context             = [["testName" : testName], e];
             if ( ! expectedClass &&  ! expectedCode )
             {
-                this->getLogger()->error(e->getMessage(), context);
+                this->logger->error(e->getMessage(), context);
                 let this->failedCount++;
 
                 return false;
             }
             if ( expectedCode && expectedCode !== code )
             {
-                this->getLogger()->error("Exception code({code}) was expected to be ({expectedCode})", context);
+                this->logger->error(sprintf("Exception code(%d) was expected to be (%d)", code, expectedCode), context);
                 let this->failedCount++;
 
                 return false;
             }
             if ( expectedMsg && expectedMsg !== message )
             {
-                this->getLogger()->error("Exception message({message}) was expected to be ({expectedMsg})", context);
+                this->logger->error(sprintf("Exception message(%d) was expected to be (%s)", message, expectedMsg), context);
                 let this->failedCount++;
 
                 return false;
             }
-            if ( expectedClass && expectedClass !== exception )
+            if ( expectedClass && expectedClass !== exceptionClass )
             {
-                this->getLogger()->error("Exception class({exception}) was expected to be ({expectedClass})", context);
+                this->logger->error(sprintf("Exception class(%s) was expected to be (%s)", exceptionClass, expectedClass), context);
                 let this->failedCount++;
 
                 return false;
             }
-            this->getLogger()->info("[{testName}] - " . testCase->getSuccessMessage());
+            this->logger->info(sprintf("[%s] - %s", testName, testCase->getSuccessMessage()));
         }
 
         return true;
@@ -137,6 +155,7 @@ class Suite
         return this->runCount;
     }
 
+
     public function failedTestsCount() -> int
     {
         return this->failedCount;
@@ -145,6 +164,7 @@ class Suite
 
     public function onSuiteStart(<Closure> callback) -> <Suite>
     {
+        this->logger->debug("Adding suiteUp");
         let this->suiteUps[]    = callback;
 
         return this;
@@ -153,6 +173,7 @@ class Suite
 
     public function onSuiteFinish(<Closure> callback) -> <Suite>
     {
+        this->logger->debug("Adding suiteDown");
         let this->suiteDowns[]  = callback;
 
         return this;
@@ -161,6 +182,7 @@ class Suite
 
     public function setUp(<Closure> callback) -> <Suite>
     {
+        this->logger->debug("Adding setUp");
         let this->setUps[]      = callback;
 
         return this;
@@ -169,6 +191,7 @@ class Suite
 
     public function tearDown(<Closure> callback) -> <Suite>
     {
+        this->logger->debug("Adding tearDown");
         let this->tearDowns[]   = callback;
 
         return this;
@@ -177,7 +200,11 @@ class Suite
 
     public function test(string testName, <Closure> test, string successMessage="", int exceptionCode=0, string exceptionClass="", string exceptionMsg="") -> <Suite>
     {
-        let this->tests[]       = new Test(testName, test, successMessage, exceptionCode, exceptionClass, exceptionMsg);
+        this->logger->debug("Adding test");
+        var testcase;
+        let testcase            = new Test(testName, test, successMessage, exceptionCode, exceptionClass, exceptionMsg);
+        let this->tests[]       = testcase;
+        this->logger->debug(sprintf("There are now %d tests now", count(this->tests)));
 
         return this;
     }
@@ -185,40 +212,29 @@ class Suite
 
     public function fixture(string fixtureName, <Closure> value) -> <Suite>
     {
+        this->logger->debug("Adding fixture");
         let this->fixtureClosures[fixtureName] = value;
 
         return this;
     }
 
+
     public function getFixture(string fixtureName, bool forceReload=false)
     {
-        Asrt::that(this->fixtureClosures)->keyExists(fixtureName, "The fixture ({fixtureName}) does not exist.");
+        Asrt::that(this->fixtureClosures)->keyExists(fixtureName, sprintf("The fixture (%s) does not exist.", fixtureName));
 
         if ( forceReload || ! array_key_exists(fixtureName, this->fixtures) && is_callable(this->fixtureClosures[fixtureName]) )
         {
             let this->fixtures[fixtureName] = this->fixtureClosures[fixtureName]->__invoke(this);
         }
-        Asrt::that(this->fixtures)->keyExists(fixtureName, "The fixture with the key ({fixtureName}) does not exist.");
+        Asrt::that(this->fixtures)->keyExists(fixtureName, sprintf("The fixture with the key (%s) does not exist.", fixtureName));
 
         return this->fixtures[fixtureName];
-    }
-
-    public function setLogger(<Logger> logger) -> <Suite>
-    {
-        let this->logger        = logger;
-
-        return this;
     }
 
 
     public function getLogger() -> <Logger>
     {
-        if ( ! this->logger )
-        {
-            // let this->logger        = new Logger();
-        }
-
         return this->logger;
     }
-
 }

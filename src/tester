@@ -5,46 +5,31 @@ require_once 'Tester.php';
 
 use Terah\Tester\Tester;
 use Terah\Cli\Args;
+use Terah\Logger\Logger;
 
-//foreach ( ['/../vendor/autoload.php', '/../../../autoload.php', '/../autoload.php'] as $file )
-//{
-//    if ( is_file(__DIR__ . $file) )
-//    {
-//        require_once(__DIR__ . $file);
-//        break;
-//    }
-//}
 
 class TestRunner
 {
     public static function run()
     {
         $args                   = new Args();
-        $fileName               = (string)$args->get(1, getcwd());
+        $suiteSources           = (string)$args->get(1, getcwd());
         $suite                  = (string)$args->get('suite', '');
         $testFilter             = (string)$args->get('filter', '');
         $recursive              = (bool)$args->get('recursive', true);
-//        $generate               = (string)static::getArg('generate', '');
-//        $output                 = (string)static::getArg('output', '');
-//        $coverage               = (string)static::getArg('coverage', '');
-//        $coverageExclude        = (string)static::getArg('coverage-exclude', 'tests');
+        $loglevel               = (string)$args->get('loglevel', Logger::DEBUG);
+        $tester                 = new Tester();
+//        $generate               = (string)$args->get('generate', '');
+//        $output                 = (string)$args->get('output', '');
+//        $coverage               = (string)$args->get('coverage', '');
+//        $coverageExclude        = (string)$args->get('coverage-exclude', 'tests');
 //        if ( $generate )
 //        {
-//            static::generate($generate, $output);
+//            $tester->generateTest($generate, $output);
 //        }
 
-        (new Tester)->runTests($fileName, $suite, $testFilter, $recursive);
+        $tester->runTests($suiteSources, $suite, $testFilter, $recursive, $loglevel);
     }
-
-
-//    public static function generate(string $generate, string $output)
-//    {
-//        Tester::generateTest($generate, $output);
-//
-//        exit(0);
-//    }
-
-
 }
 
 TestRunner::run();

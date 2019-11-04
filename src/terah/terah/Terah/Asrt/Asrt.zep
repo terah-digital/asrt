@@ -130,10 +130,35 @@ class Asrt
     protected exceptionClass           = "";
 
 
-    public function __construct(var value)
+    public function __construct(var value, string fieldName="", int code=0, string error="", string level="warning")
     {
         this->value(value);
         this->setExceptionClass(Asrt::ASSERTION_EXCEPTION);
+        if fieldName
+        {
+            this->fieldName(fieldName);
+        }
+        if code
+        {
+            this->code(code);
+        }
+        if error
+        {
+            this->error(error);
+        }
+        if level
+        {
+            this->level(level);
+        }
+    }
+
+
+    public static function that(var value, string fieldName="", int code=0, string error="", string level="warning") -> <Asrt>
+    {
+        var asrt;
+        let asrt                = new Asrt(value, fieldName, code, error, level);
+
+        return asrt;
     }
 
     /**
@@ -159,31 +184,6 @@ class Asrt
         }
 
         return errors;
-    }
-
-
-    public static function that(var value, string fieldName="", int code=0, string error="", string level="warning") -> <Asrt>
-    {
-        var asrt;
-        let asrt                = new Asrt(value);
-        if fieldName
-        {
-            asrt->fieldName(fieldName);
-        }
-        if code
-        {
-            asrt->code(code);
-        }
-        if error
-        {
-            asrt->error(error);
-        }
-        if level
-        {
-            asrt->level(level);
-        }
-
-        return asrt;
     }
 
 
@@ -227,13 +227,13 @@ class Asrt
 
     public function getException(int code, string message, string defaultMessage, string fieldName="", array constraints=[], string level="") -> <AssertionFailedException>
     {
-        var msg             = message;
+        var msg                 = message;
         // prefer the passed in message then the override message then the default message
         if likely empty message {
 
             let msg                 = this->getError(defaultMessage);
         }
-        let msg             = sprintf(msg, this->stringify(this->value));
+        let msg                 = sprintf(msg, this->stringify(this->value));
         // prefer the overrideCode then the passed in code
         let code                = (int)this->getCode(code);
         // prefer the passed in field over the globally set one
@@ -518,7 +518,7 @@ class Asrt
             return this;
         }
         this->isInt(message, fieldName);
-        if unlikely this->value > 0
+        if unlikely this->value < 1
         {
             throw this->getException(Asrt::INVALID_RANGE, message, "Value '%s' is not an integer id.", fieldName);
         }
@@ -1074,7 +1074,7 @@ class Asrt
         {
             return this;
         }
-        if unlikely ! is_array(this->value) && typeof this->value !== "object" && this->value instanceof Traversable
+        if unlikely ! is_array(this->value) && ! is_object(this->value) && ! ( this->value instanceof Traversable )
         {
             throw this->getException(Asrt::INVALID_TRAVERSABLE, message, "Value '%s' is not an array and does not implement Traversable.", fieldName);
         }
@@ -1690,7 +1690,7 @@ class Asrt
         {
             return this;
         }
-        if unlikely ! this->runRegex("/^([a-z0-9]{4,20})/", fieldName)
+        if unlikely ! this->runRegex("/^[a-z0-9]{4,20}$/", fieldName)
         {
             throw this->getException(Asrt::INVALID_SAMACCOUNTNAME, message, "Value '%s' is not a valid samAccountName.", fieldName);
         }
@@ -1722,7 +1722,7 @@ class Asrt
         }
         // #^\\\\\\\\[a-zA-Z0-9\.\-_]{1,}(\\\\[a-zA-Z0-9\-_]{1,}){1,}[\]{0,1}#
         this->isString(message, fieldName);
-        if unlikely ! this->runRegex("/=^\\\\\\\\[a-zA-Z0-9-]+(\\\\[a-zA-Z0-9`~!@#$%^&(){}\'._-]+([ ]+[a-zA-Z0-9`~!@#$%^&(){}\'._-]+)*)+$=s/", fieldName)
+        if unlikely ! this->runRegex("=^\\\\\\\\[a-zA-Z0-9.-]+(\\\\[a-zA-Z0-9`~!@#$%^&(){}\'._-]+([ ]+[a-zA-Z0-9`~!@#$%^&(){}\'._-]+)*)+$=s", fieldName)
         {
             throw this->getException(Asrt::INVALID_UNC_PATH, message, "Value '%s' is not a valid UNC path.", fieldName);
         }
@@ -1789,15 +1789,11 @@ class Asrt
         }
         if unlikely this->all
         {
-            (new Asrt(this->value))->setExceptionClass(this->getExceptionClass())->isTraversable();
+            this->getCopy()->isTraversable();
             var value;
             for value in this->value
             {
-                var obj = Asrt::that(value)
-                                ->setExceptionClass(this->getExceptionClass(""))
-                                ->fieldName(this->getFieldName(""))
-                                ->code(this->getCode(0))
-                                ->error(this->getError(""));
+                var obj                 = this->getCopy()->value(value);
                 call_user_func_array([obj, func], args);
             }
 
@@ -1902,6 +1898,15 @@ class Asrt
         }
 
         return "unknown";
+    }
+
+    public function getCopy() -> <Asrt>
+    {
+        return (new Asrt(this->value))
+                    ->setExceptionClass(this->getExceptionClass(""))
+                    ->fieldName(this->getFieldName(""))
+                    ->code(this->getCode(0))
+                    ->error(this->getError(""));
     }
 }
 

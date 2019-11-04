@@ -20,12 +20,13 @@ class Tester
 
 
     /**
-     * @param string $fileName
+     * @param string $suiteSources
      * @param string $suite
      * @param string $testFilter
      * @param bool $recursive
+     * @param string $level
      */
-    public function runTests(string $fileName, string $suite, string $testFilter, bool $recursive)
+    public function runTests(string $suiteSources, string $suite, string $testFilter, bool $recursive, string $level = Logger::INFO)
     {
     }
 
@@ -42,14 +43,7 @@ class Tester
      * @param string $testFilter
      * @return array
      */
-    public function run(string $name = '', string $testFilter = ''): array
-    {
-    }
-
-    /**
-     * @return \Psr\Log\LoggerInterface
-     */
-    public function getLogger(): LoggerInterface
+    public function run(string $name, string $testFilter = ''): array
     {
     }
 

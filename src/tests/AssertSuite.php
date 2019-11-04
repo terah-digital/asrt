@@ -3,17 +3,18 @@ declare(strict_types=1);
 
 namespace Terah\Asrt\Test;
 
+/** @global Tester $tester */
 use Terah\Asrt\Asrt;
 use Terah\Asrt\AssertionFailedException;
 use Terah\Tester\Tester;
-use Terah\Asrt\Suite;
+use Terah\Tester\Suite;
 use Terah\Asrt\ValidationFailedException;
 use DateTime;
 use stdClass;
 use ArrayObject;
 use Countable;
 
-$tester                 = $tester ??0?: new Tester;
+//$tester                 = $tester ??0?: new Tester;
 $tester->suite('AsrtSuite')
 
     ->fixture('InvalidFloats', function() {
@@ -1054,7 +1055,7 @@ $tester->suite('AsrtSuite')
 
     ->test('testDifferentExceptionError', function(Suite $suite) {
 
-        Asrt::that(1)->setExceptionClass(ValidationFailedException::class)->eq(2);
+        Asrt::that(1)->setExceptionClass('ValidationFailedException')->eq(2);
 
     }, '', Asrt::INVALID_EQ, ValidationFailedException::class)
 

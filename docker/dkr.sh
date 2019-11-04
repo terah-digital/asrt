@@ -67,6 +67,12 @@ function zephir {
   docker run -it -v "$(pwd)/../:/src/" ${IMAGE_NAME} zephir "${@}"
 }
 
+function test {
+
+    echo "docker run --name=\"asrt\" --rm -it -v \"$(pwd)/..:/src\" -e \"PHP_IDE_CONFIG=asrt.local\" -e \"XDEBUG_CONFIG=idekey=PHPSTORM\" ${IMAGE_NAME} /src/src/tester ${@}"
+    docker run --name="asrt"  --rm -it -v "$(pwd)/..:/src" -e "PHP_IDE_CONFIG=serverName=asrt.local" -e "XDEBUG_CONFIG=idekey=PHPSTORM" ${IMAGE_NAME} /src/src/tester "${@}"
+}
+
 
 case ${COMMAND} in
 
@@ -109,6 +115,11 @@ case ${COMMAND} in
         zephir)
 
             zephir "${@:2}"
+            ;;
+
+        test)
+
+            test "${@:2}"
             ;;
 
 esac

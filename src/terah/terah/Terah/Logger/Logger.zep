@@ -399,7 +399,7 @@ class Logger implements LoggerInterface
         }
         if ( ! is_resource(this->handle) )
         {
-            throw new Exception("The handle ({fileName}) could not be opened");
+            throw new Exception(sprintf("The handle (%s) could not be opened", fileName));
         }
     }
 

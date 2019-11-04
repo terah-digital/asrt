@@ -15,7 +15,7 @@ class Test
     /**
      * @var string
      */
-    public $successMessage = '';
+    public $successMsg = '';
 
     /**
      * @var Closure
@@ -41,12 +41,12 @@ class Test
     /**
      * @param string $testName
      * @param \Closure $test
-     * @param string $successMessage
+     * @param string $successMsg
      * @param int $exceptionCode
      * @param string $exceptionClass
      * @param string $exceptionMsg
      */
-    public function __construct(string $testName, \Closure $test, string $successMessage = '', int $exceptionCode = 0, string $exceptionClass = '', string $exceptionMsg = '')
+    public function __construct(string $testName, \Closure $test, string $successMsg = '', int $exceptionCode = 0, string $exceptionClass = '', string $exceptionMsg = '')
     {
     }
 
@@ -73,10 +73,10 @@ class Test
     }
 
     /**
-     * @param string $successMessage
+     * @param string $successMsg
      * @return Test
      */
-    public function setSuccessMessage(string $successMessage): Test
+    public function setSuccessMessage(string $successMsg): Test
     {
     }
 

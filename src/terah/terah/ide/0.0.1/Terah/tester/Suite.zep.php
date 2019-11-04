@@ -61,6 +61,20 @@ class Suite
 
 
     /**
+     * @param LoggerInterface $logger
+     */
+    public function __construct(LoggerInterface $logger)
+    {
+    }
+
+    /**
+     * @return string
+     */
+    public function getStats(): string
+    {
+    }
+
+    /**
      * @param string $filter
      * @return int
      */
@@ -150,14 +164,6 @@ class Suite
      * @param bool $forceReload
      */
     public function getFixture(string $fixtureName, bool $forceReload = false)
-    {
-    }
-
-    /**
-     * @param \Psr\Log\LoggerInterface $logger
-     * @return Suite
-     */
-    public function setLogger(\Psr\Log\LoggerInterface $logger): Suite
     {
     }
 

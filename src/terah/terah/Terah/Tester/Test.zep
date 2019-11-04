@@ -6,29 +6,29 @@ use Terah\Asrt\Asrt;
 class Test
 {
     /** @var string  */
-    public testName        = "";
+    public testName         = "";
 
     /** @var string  */
-    public successMessage  = "";
+    public successMsg       = "";
 
     /** @var Closure  */
-    public test            = null;
+    public test             = null;
 
     /** @var string */
-    public exceptionType   = null;
+    public exceptionType    = null;
 
     /** @var int */
-    public exceptionCode   = null;
+    public exceptionCode    = null;
 
     /** @var string */
-    public exceptionMsg    = null;
+    public exceptionMsg     = null;
 
 
-    public function __construct(string testName, <Closure> test, string successMessage="", int exceptionCode=0, string exceptionClass="", string exceptionMsg="")
+    public function __construct(string testName, <Closure> test, string successMsg="", int exceptionCode=0, string exceptionClass="", string exceptionMsg="")
     {
         this->setTestName(testName);
         this->setTest(test);
-        this->setSuccessMessage(successMessage);
+        this->setSuccessMessage(successMsg);
         this->setExceptionCode(exceptionCode);
         this->setExceptionType(exceptionClass);
         this->setExceptionMsg(exceptionMsg);
@@ -45,7 +45,7 @@ class Test
     {
         Asrt::that(testName)->notEmpty();
 
-        let this->testName         = testName;
+        let this->testName      = testName;
 
         return this;
     }
@@ -53,18 +53,18 @@ class Test
 
     public function getSuccessMessage() -> string
     {
-        if ( ! this->successMessage )
+        if ( ! this->successMsg )
         {
-            return "Successfully run " . this->testName;
+            return sprintf("Successfully run %s", this->testName);
         }
 
-        return this->successMessage;
+        return this->successMsg;
     }
 
 
-    public function setSuccessMessage(string successMessage) -> <Test>
+    public function setSuccessMessage(string successMsg) -> <Test>
     {
-        let this->successMessage   = successMessage;
+        let this->successMsg    = successMsg;
 
         return this;
     }
@@ -78,7 +78,7 @@ class Test
 
     public function setTest(<Closure> test) -> <Test>
     {
-        let this->test             = test;
+        let this->test          = test;
 
         return this;
     }
