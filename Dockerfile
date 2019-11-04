@@ -1,6 +1,6 @@
 FROM php:7.2-cli-stretch
 
-#COPY ./src /src
+COPY ./src /src
 RUN apt-get update -y \
     && apt-get install -y build-essential git  libzip-dev zip \
     && docker-php-ext-configure zip --with-libzip \

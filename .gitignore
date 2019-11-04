@@ -1,4 +1,4 @@
-docker/.env
+.env
 .idea
 src/.zephir/
 src/terah/terah/.zephir
