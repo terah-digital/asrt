@@ -63,8 +63,8 @@ function exec {
 
 function zephir {
 
-  echo "docker run -it ${IMAGE_NAME} zephir ${@}"
-  docker run -it -v "$(pwd)/src:/src/" ${IMAGE_NAME} zephir "${@}"
+  echo "docker run -it ${IMAGE_NAME} /root/.composer/vendor/bin/zephir ${@}"
+  docker run -it -v "$(pwd)/src:/src/" ${IMAGE_NAME} /root/.composer/vendor/bin/zephir "${@}"
 }
 
 function runTest {

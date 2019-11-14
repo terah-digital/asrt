@@ -315,6 +315,12 @@ $tester->suite('AsrtSuite')
 
     }, '', Asrt::INVALID_STRING, AssertionFailedException::class)
 
+    ->test('testValidRegex', function(Suite $suite) {
+
+        Asrt::that('uqcullen')->regex("/^[a-z0-9]{4,8}$/");
+
+    })
+
     ->test('testInvalidRegex', function(Suite $suite) {
 
         Asrt::that("foo")->regex("bar)");

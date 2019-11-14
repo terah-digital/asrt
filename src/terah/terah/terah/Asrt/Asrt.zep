@@ -812,7 +812,7 @@ class Asrt
             return this;
         }
         this->isString(message, fieldName);
-        if unlikely this->runRegex(pattern, fieldName)
+        if unlikely ! this->runRegex(pattern, fieldName)
         {
             throw this->getException(Asrt::INVALID_REGEX, message, "Value '%s' does not match expression.", fieldName, ["pattern": pattern]);
         }
