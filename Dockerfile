@@ -1,4 +1,4 @@
-FROM php:7.2-cli-stretch
+FROM php:7.3-cli-stretch
 
 COPY ./ /src
 RUN apt-get update -y \
@@ -12,7 +12,7 @@ RUN git clone git://github.com/phalcon/php-zephir-parser.git \
     && make \
     && make install \
     && pecl install xdebug psr \
-    && docker-php-ext-enable zephir_parser xdebug zip psr
+    && docker-php-ext-enable zephir_parser xdebug psr
 RUN curl -sS https://getcomposer.org/installer | php \
     && mv $(pwd)/composer.phar /usr/local/bin/composer \
     && chmod +x /usr/local/bin/composer \

@@ -234,24 +234,30 @@ class Logger implements LoggerInterface
     }
 
 
-    public static function addColour(string str, string foregroundColor="", string backgroundColor="", bool bold=false) -> string
+    public static function addColour(string strText, string foregroundColor="", string backgroundColor="", bool bold=false) -> string
     {
         // todo: support bold
         var coloredString       = "";
         // Check if given foreground color found
         if likely isset self::colours["fore"][foregroundColor]
         {
-            let coloredString = coloredString . "\033[" . self::colours["fore"][foregroundColor] . "m";
+            let coloredString       = coloredString . "\e[" . self::colours["fore"][foregroundColor] . "m";
         }
         // Check if given background color found
         if isset(self::colours["back"][backgroundColor])
         {
-            let coloredString = coloredString . "\033[" . self::colours["back"][backgroundColor] . "m";
+            let coloredString       = coloredString . "\e[" . self::colours["back"][backgroundColor] . "m";
         }
         // Add string and end coloring
-        let coloredString = coloredString . str . "\033[0m";
+        // \033[0;31mtesting\033[0m
+        let coloredString       = coloredString . strText . "\e[0m";
 
         return coloredString;
+    }
+
+    public static function toRed(string strText) -> string
+    {
+        return "\e[0;31m" . strText . "\e[0m";
     }
 
 
@@ -369,11 +375,17 @@ class Logger implements LoggerInterface
         {
             flock(this->handle, LOCK_EX);
         }
-        gzwrite(this->handle, content);
+        this->writeToFile(content);
         if ( this->useLocking )
         {
             flock(this->handle, LOCK_UN);
         }
+    }
+
+
+    protected function writeToFile(string content)
+    {
+        gzwrite(this->handle, content);
     }
 
 
