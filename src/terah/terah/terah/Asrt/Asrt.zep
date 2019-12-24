@@ -535,7 +535,7 @@ class Asrt
             return this;
         }
         this->isInt(message, fieldName);
-        if unlikely this->value > -1
+        if unlikely this->value < -1
         {
             throw this->getException(Asrt::INVALID_RANGE, message, "Value '%s' is not an unsigned integer.", fieldName);
         }
