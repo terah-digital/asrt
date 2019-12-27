@@ -21,8 +21,8 @@ pipelines:
           - make install || exit 1
           - pecl install psr || exit 1
           - docker-php-ext-enable zephir_parser psr || exit 1
-          - mv $(pwd)/composer.phar /usr/local/bin/composer || exit 1
           - curl -sS https://getcomposer.org/installer | php || exit 1
+          - mv $(pwd)/composer.phar /usr/local/bin/composer || exit 1
           - chmod +x /usr/local/bin/composer || exit 1
           - composer global require phalcon/zephir || exit 1
           - sed -i "s#sudo make install#make install#g" /root/.composer/vendor/phalcon/zephir/Library/Compiler.php || exit 1
