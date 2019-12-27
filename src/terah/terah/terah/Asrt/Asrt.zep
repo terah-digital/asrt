@@ -7,7 +7,7 @@ use ArrayAccess;
 
 class Asrt
 {
-    const ASRT_VERSION                  = "1.0.1-20191224";
+    const ASRT_VERSION                  = "1.0.2-20191227";
     const ASSERTION_EXCEPTION           = "AssertionFailedException";
     const VALIDATION_EXCEPTION          = "ValidationFailedException";
 
