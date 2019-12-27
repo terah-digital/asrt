@@ -1,0 +1,41 @@
+image: php:7.3-cli-stretch
+
+pipelines:
+  default: # the default pipeline will just run your build and test commands
+    - step:
+        name: Deploy to testing
+        deployment: Testing
+        script:
+          - export PHALCON_VERSION=3.4.5
+          - curl "https://s3.amazonaws.com/aws-cli/awscli-bundle.zip" -o "awscli-bundle.zip"
+          - unzip awscli-bundle.zip
+          - ./awscli-bundle/install -b ~/bin/aws
+          - export PATH=~/bin:$PATH
+          - aws --version
+          - apt-get update -y
+          - apt-get install --no-install-recommends -y build-essential git libssl-dev
+          - git clone git://github.com/phalcon/php-zephir-parser.git
+          - cd php-zephir-parser || exit 1
+          - /usr/local/bin/phpize || exit 1
+          - ./configure --with-php-config=/usr/local/bin/php-config || exit 1
+          - make || exit 1
+          - make install || exit 1
+          - pecl install psr || exit 1
+          - docker-php-ext-enable zephir_parser psr || exit 1
+          - mv $(pwd)/composer.phar /usr/local/bin/composer || exit 1
+          - chmod +x /usr/local/bin/composer || exit 1
+          - composer global require phalcon/zephir || exit 1
+          - sed -i "s#sudo make install#make install#g" /root/.composer/vendor/phalcon/zephir/Library/Compiler.php || exit 1
+          - echo "" >> /root/.bashrc || exit 1
+          - echo 'export PATH="/root/.composer/vendor/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"' >> /root/.bashrc || exit 1
+#          - cd /tmp || exit 1
+#          - curl -sLO https://github.com/phalcon/cphalcon/archive/v${PHALCON_VERSION}.tar.gz || exit 1
+#          - tar xzf v${PHALCON_VERSION}.tar.gz || exit 1
+#          - docker-php-ext-install -j$(nproc) /tmp/cphalcon-${PHALCON_VERSION}/build/php7/64bits || exit 1
+#          - rm -rf v${PHALCON_VERSION}.tar.gz cphalcon-${PHALCON_VERSION}
+          - ls -al . || exit 1
+          - cd src/terah/terah || exit 1
+          - /root/.composer/vendor/bin/zephir build || exit 1
+          - docker-php-ext-enable terah || exit 1
+          - echo "Built terah.so" || exit 1
+          - php -r "echo 'Asrt version is' . \Terah\Asrt\Asrt::ASRT_VERSION . PHP_EOL;" || exit 1
