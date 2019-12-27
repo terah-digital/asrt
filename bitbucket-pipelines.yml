@@ -6,13 +6,13 @@ pipelines:
         name: Deploy to testing
         script:
           - export PHALCON_VERSION=3.4.5
+          - apt-get update -y
+          - apt-get install --no-install-recommends -y build-essential git libssl-dev unzip
           - curl "https://s3.amazonaws.com/aws-cli/awscli-bundle.zip" -o "awscli-bundle.zip"
           - unzip awscli-bundle.zip
           - ./awscli-bundle/install -b ~/bin/aws
           - export PATH=~/bin:$PATH
           - aws --version
-          - apt-get update -y
-          - apt-get install --no-install-recommends -y build-essential git libssl-dev
           - git clone git://github.com/phalcon/php-zephir-parser.git
           - cd php-zephir-parser || exit 1
           - /usr/local/bin/phpize || exit 1
