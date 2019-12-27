@@ -1791,8 +1791,13 @@ class Asrt
         if unlikely this->all
         {
             this->getCopy()->isTraversable();
+            var values              = this->value;
+            if this->value instanceof ArrayObject
+            {
+                let values              = values->getArrayCopy();
+            }
             var value;
-            for value in this->value
+            for value in values
             {
                 var obj                 = this->getCopy()->value(value);
                 call_user_func_array([obj, func], args);
