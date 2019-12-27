@@ -4,7 +4,6 @@ pipelines:
   default: # the default pipeline will just run your build and test commands
     - step:
         name: Deploy to testing
-        deployment: Testing
         script:
           - export PHALCON_VERSION=3.4.5
           - curl "https://s3.amazonaws.com/aws-cli/awscli-bundle.zip" -o "awscli-bundle.zip"
