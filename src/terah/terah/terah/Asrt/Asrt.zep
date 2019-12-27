@@ -1793,7 +1793,7 @@ class Asrt
         {
             this->getCopy()->isTraversable();
             var values              = this->value;
-            if this->value instanceof ArrayObject
+            if is_object(this->value) && this->value instanceof ArrayObject
             {
                 let values              = values->getArrayCopy();
             }
