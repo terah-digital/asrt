@@ -42,4 +42,4 @@ pipelines:
           - docker-php-ext-enable terah || exit 1
           - echo "Built terah.so" || exit 1
           - php -r "echo 'Asrt version is' . \Terah\Asrt\Asrt::ASRT_VERSION . PHP_EOL;" || exit 1
-          - aws s3 --region "ap-southeast-2" sync /usr/local/lib/php/extensions/no-debug-non-zts-20180731/terah.so s3://terah-asrt-artifacts/terah.so --delete
+          - aws s3 --region "ap-southeast-2" sync /usr/local/lib/php/extensions/no-debug-non-zts-20180731/ s3://terah-asrt-artifacts/ --delete
