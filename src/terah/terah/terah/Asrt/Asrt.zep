@@ -4,6 +4,7 @@ use DateTime;
 use ReflectionClass;
 use Traversable;
 use ArrayAccess;
+use ArrayObject;
 
 class Asrt
 {
