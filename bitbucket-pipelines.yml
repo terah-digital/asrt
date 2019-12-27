@@ -30,11 +30,11 @@ pipelines:
           - sed -i "s#sudo make install#make install#g" /root/.composer/vendor/phalcon/zephir/Library/Compiler.php || exit 1
           - echo "" >> /root/.bashrc || exit 1
           - echo 'export PATH="/root/.composer/vendor/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"' >> /root/.bashrc || exit 1
-#          - cd /tmp || exit 1
-#          - curl -sLO https://github.com/phalcon/cphalcon/archive/v${PHALCON_VERSION}.tar.gz || exit 1
-#          - tar xzf v${PHALCON_VERSION}.tar.gz || exit 1
-#          - docker-php-ext-install -j$(nproc) /tmp/cphalcon-${PHALCON_VERSION}/build/php7/64bits || exit 1
-#          - rm -rf v${PHALCON_VERSION}.tar.gz cphalcon-${PHALCON_VERSION}
+          - cd /tmp || exit 1
+          - curl -sLO https://github.com/phalcon/cphalcon/archive/v${PHALCON_VERSION}.tar.gz || exit 1
+          - tar xzf v${PHALCON_VERSION}.tar.gz || exit 1
+          - docker-php-ext-install -j$(nproc) /tmp/cphalcon-${PHALCON_VERSION}/build/php7/64bits || exit 1
+          - rm -rf v${PHALCON_VERSION}.tar.gz cphalcon-${PHALCON_VERSION}
           - cd "${BASEDIR}" || exit 1
           - ls -al . || exit 1
           - cd src/terah/terah || exit 1
