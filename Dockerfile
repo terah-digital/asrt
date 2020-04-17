@@ -13,16 +13,11 @@ RUN git clone git://github.com/phalcon/php-zephir-parser.git \
     && make install \
     && pecl install xdebug psr \
     && docker-php-ext-enable zephir_parser xdebug psr
-RUN curl -sS https://getcomposer.org/installer | php \
-    && mv $(pwd)/composer.phar /usr/local/bin/composer \
-    && chmod +x /usr/local/bin/composer \
-    && composer global require phalcon/zephir \
-    && sed -i "s#sudo make install#make install#g" /root/.composer/vendor/phalcon/zephir/Library/Compiler.php \
-    && echo "" >> /root/.bashrc \
-    && echo 'export PATH="/root/.composer/vendor/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"' >> /root/.bashrc
+    && curl -L https://github.com/phalcon/zephir/releases/download/0.12.17/zephir.phar --output /usr/local/bin/zephir \
+    && chmod +x /usr/local/bin/zephir
 RUN cd /src/src/terah/terah \
-    && /root/.composer/vendor/bin/zephir fullclean \
-    && /root/.composer/vendor/bin/zephir build \
+    && zephir fullclean \
+    && zephir build \
     && echo "extension=terah.so" > /usr/local/etc/php/conf.d/terah.ini
 
 CMD ["php"]
